@@ -64,18 +64,6 @@
       }
       .intro h1 .hl { color: var(--red); }
       .intro p { margin: 0; color: var(--ink-soft); font-size: 15px; font-weight: 500; }
-      .made-by {
-        display: inline-flex; align-items: center; gap: 6px;
-        margin-top: 14px; padding: 7px 16px;
-        background: var(--amber-soft); color: #3a2503;
-        border: 2px solid var(--ink); border-radius: 999px;
-        box-shadow: 3px 3px 0 var(--ink);
-        font-family: "Jua", "Noto Sans KR", sans-serif;
-        font-size: 16px; line-height: 1.2; letter-spacing: 0.02em;
-        text-decoration: none;
-      }
-      .made-by b { color: var(--red-dark); font-weight: 400; font-size: 18px; }
-      .made-by:active { transform: translateY(2px); box-shadow: 1px 1px 0 var(--ink); }
 
       /* ---------- 게임 공통 (고구마켓 홈페이지 원본 스타일) ---------- */
       .game-box { border: 2.5px solid var(--ink); border-radius: 22px; box-shadow: 6px 6px 0 var(--ink); background: var(--surface); padding: clamp(18px, 4vw, 32px); }
@@ -93,6 +81,8 @@
       .punch-stage { position: relative; background: radial-gradient(420px 240px at 50% 0%, var(--amber-soft), transparent 75%), var(--bg-soft); border-radius: 16px; padding: 22px 16px 18px; text-align: center; overflow: hidden; margin-bottom: 14px; touch-action: manipulation; }
       .punch-bubble { display: inline-block; position: relative; background: #fff; color: #2b1c10; border: 2px solid var(--ink); border-radius: 14px; padding: 10px 16px; font-weight: 900; font-size: clamp(15px, 4.4vw, 18px); line-height: 1.45; max-width: 520px; margin-bottom: 12px; min-height: 52px; }
       .punch-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); border: 6px solid transparent; border-top: 8px solid #2b1c10; border-bottom: 0; }
+      .punch-bubble { transition: background 0.2s ease, transform 0.2s ease; }
+      .punch-bubble.taunt { background: #ffe9a8; transform: rotate(-1.2deg); }
       /* ---------- 펀치백 (샌드백) ---------- */
       .bag-wrap { display: flex; flex-direction: column; align-items: center; margin: 0 auto 2px; }
       .bag-straps { position: relative; width: 96px; height: 32px; flex: none; }
@@ -217,7 +207,6 @@
       <div class="intro">
         <h1 class="display">진상 <span class="hl">펀치백</span></h1>
         <p>오늘도 진상 손님 때문에 속 터지셨죠? 여기서만큼은 시원하게 퇴치하세요.</p>
-        <a class="made-by" href="https://gogoomarket.vercel.app" target="_blank" rel="noopener" aria-label="made by 고구마켓, 고구마켓 홈페이지로 이동">made by <b>고구마켓</b></a>
       </div>
 
 
@@ -356,7 +345,7 @@
         }
         var pendingSave = null; // 게임 종료 후, 로그인하면 저장할 방금 그 판의 기록
         function saveGameRecord(rec) {
-          return apiPost({ action: "saveGame", email: session.email, passwordHash: session.passwordHash, game: "진상 펀치게임", difficulty: rec.diffLabel, score: String(rec.score), combo: String(rec.combo), cleared: rec.defeated + "명 퇴치", scenario: "30초 펀치게임" });
+          return apiPost({ action: "saveGame", email: session.email, passwordHash: session.passwordHash, game: "진상 펀치게임", difficulty: rec.diffLabel, score: String(rec.score), combo: String(rec.combo), cleared: rec.defeated + "명 퇴치", scenario: "1분 펀치게임" });
         }
         function savePendingRecord() {
           if (!session || !pendingSave) return;
@@ -426,8 +415,9 @@
         /* ---------- 진상 펀치게임 (고구마켓 홈페이지 원본) ---------- */
         var punchStarted = false, pRunning = false, pLock = false, pSoundOn = true;
         var pScore = 0, pCombo = 0, pMaxCombo = 0, pBest = 0, pDiff = 1, pDefeated = 0;
-        var pTimeLeft = 30, pHP = 100, pMaxHP = 100, pCharge = 0, pCharging = false, pLastHit = 0, pLastCust = -1;
-        var pTimerInt = null, pChargeInt = null, pAudio = null;
+        var pTimeLeft = 60, pHP = 100, pMaxHP = 100, pCharge = 0, pCharging = false, pLastHit = 0, pLastCust = -1;
+        var pTimerInt = null, pChargeInt = null, pTauntInt = null, pAudio = null;
+        var pTauntTurn = 0, pLastTaunt = "", pWasTauntPhase = true;
         var pCustomers = [
           { face: "😤", name: "리뷰 협박 손님", gender: "남자", age: "30대", line: "“서비스 안 주면 별점 1점에 리뷰 테러합니다!”" },
           { face: "🥴", name: "공짜 요구 손님", gender: "여자", age: "50대", line: "“옆 가게는 공짜로 주던데, 여기는 왜 안 줘요?”" },
@@ -449,9 +439,51 @@
           "그동안 고생 많으셨어요, 사장님…", "제가 왜 그랬을까요… 죄송합니다.", "앞으로는 좋은 손님이 될게요!"
         ];
         var pGroans = ["아야!", "억!", "잠깐만요!", "너무해요!", "으악!", "그만, 그만요!", "아프다고요!", "왜 때려요… 아, 제가 잘못했죠."];
+        /* 처음 20초 동안 나오는 얄미운 말 (20초가 지나면 아파하는 말·사과로 바뀜) */
+        var pTaunts = [
+          "“그렇게 때려봤자 별점 1점은 그대로예요!”",
+          "“사장님, 이러다 리뷰에 다 쓸 거예요?”",
+          "“겨우 이 정도예요? 서비스나 더 줘요!”",
+          "“옆 가게는 훨씬 친절하던데요?”",
+          "“제가 누군지 알아요? 단골이라고요!”",
+          "“이러면 다시는 안 와요, 알아요?”",
+          "“돈 냈으면 제가 왕이죠, 안 그래요?”",
+          "“사장님, 장사 오래 못 하겠네요?”",
+          "“환불 안 해주면 본사에 전화할 거예요!”",
+          "“그 표정 뭐예요? 손님한테 그러는 거 아니에요.”",
+          "“서비스 하나 더 주는 게 그렇게 어려워요?”",
+          "“저 SNS 팔로워 많아요, 조심하세요.”",
+          "“원래 손님이 갑인 거 몰라요?”",
+          "“이 동네에서 장사 접고 싶어요?”"
+        ];
+        var pTauntExits = [
+          "“흥, 다음 진상 불러올 거예요!”",
+          "“이 정도로는 안 물러가요!”",
+          "“두고 보세요, 리뷰로 갚아줄 테니까!”",
+          "“아직 멀었어요, 사장님!”"
+        ];
         /* ---------- 내 진상 직접 만들기 (사진·이름·설명) + 손님 성별·나이 구분 ---------- */
-        var pCustom = { photo: "", name: "", desc: "", gender: "", age: "" };
+        var pCustom = { photo: "", name: "", desc: "", gender: "남자", age: "" };
         var pCurrent = null;
+        function userPhrase() { return pCustom.desc.trim(); }
+        function inTauntPhase() { return pTimeLeft > 40; } // 60초 중 처음 20초
+        function setBubble(text, taunt) {
+          var b = $("pBubble"); if (!b) return;
+          b.textContent = text;
+          b.classList.toggle("taunt", !!taunt);
+        }
+        function pickTaunt() {
+          pTauntTurn++;
+          var up = userPhrase();
+          // 유저가 입력한 말이 있으면 한 번 걸러 한 번씩 그 말을 내보낸다
+          if (up && pTauntTurn % 2 === 1) return "“" + up + "”";
+          // 입력한 말이 없으면 그 손님의 얄미운 한마디와 얄미운 말을 번갈아 낸다
+          if (!up && pCurrent && pCurrent.line && pTauntTurn % 3 === 1) return pCurrent.line;
+          var line = pTaunts[Math.floor(Math.random() * pTaunts.length)];
+          if (line === pLastTaunt) line = pTaunts[(pTaunts.indexOf(line) + 1) % pTaunts.length];
+          pLastTaunt = line;
+          return line;
+        }
         function hasCustom() { return !!(pCustom.photo || pCustom.name.trim() || pCustom.desc.trim()); }
         function hasDemog() { return !!(pCustom.gender || pCustom.age); }
         function demogLabel(gender, age) {
@@ -510,6 +542,7 @@
         function stopPunchTimers() {
           if (pTimerInt) { clearInterval(pTimerInt); pTimerInt = null; }
           if (pChargeInt) { clearInterval(pChargeInt); pChargeInt = null; }
+          if (pTauntInt) { clearInterval(pTauntInt); pTauntInt = null; }
           pCharging = false;
         }
         function punchAudioCtx() {
@@ -560,21 +593,22 @@
           return '<div class="game-top"><span class="g-chip">점수 <b>' + pScore + '</b></span>' +
             '<span class="g-chip">콤보 <b>' + (pCombo >= 10 ? "🔥 " : "") + pCombo + '</b></span>' +
             '<span class="g-chip">남은 시간 <b>' + Math.ceil(pTimeLeft) + '초</b></span>' +
-            '<span class="g-chip">퇴치 <b>' + pDefeated + '명</b></span></div>';
+            '<span class="g-chip">퇴치 <b>' + pDefeated + '명</b></span>' +
+            '<span class="g-chip">' + (inTauntPhase() ? '😏 얄미운 말 타임' : '🥺 사과 타임') + '</span></div>';
         }
         function renderPunchStart() {
           punchStarted = true; pRunning = false; stopPunchTimers();
           $("punchScreen").innerHTML =
             '<h3 class="display" style="margin:0 0 8px;font-size:26px;">🥊 진상 펀치게임</h3>' +
-            '<p style="color:var(--ink-soft);margin:0 0 4px;">30초 동안 천장에 매달린 <strong>펀치백</strong>을 펀치로 퇴치하세요. 펀치백을 누르거나 <strong>펀치 버튼</strong>을 연타하면 콤보가 쌓이고, 콤보가 높을수록 타격음도 점수도 커집니다. 0.9초 쉬면 콤보가 끊기니 쉬지 마세요!</p>' +
+            '<p style="color:var(--ink-soft);margin:0 0 4px;">1분(60초) 동안 천장에 매달린 <strong>펀치백</strong>을 펀치로 퇴치하세요. 펀치백을 누르거나 <strong>펀치 버튼</strong>을 연타하면 콤보가 쌓이고, 콤보가 높을수록 타격음도 점수도 커집니다. 0.9초 쉬면 콤보가 끊기니 쉬지 마세요!</p>' +
             '<p style="color:var(--ink-soft);margin:0 0 4px;"><strong>파워 펀치</strong> — 파워 버튼(또는 스페이스바)을 꾹 누르면 게이지가 차고, 놓는 순간 최대 3배 데미지! 풀 차지 파워 펀치 한 방이면 멘탈이 와르르 무너집니다. 멘탈을 0으로 만들면 손님이 사과하고 물러갑니다.</p>' +
+            '<p style="color:var(--ink-soft);margin:0 0 4px;"><strong>처음 20초</strong>는 진상이 얄미운 말로 계속 대들어요. 아래에 직접 쓴 진상 설명이 있으면 그 말이 말풍선으로 나와요. 20초가 지나면 그때부터 아파하고 사과하기 시작합니다.</p>' +
             '<div class="custom-box">' +
               '<h4 class="display">✍️ 내 진상 직접 만들기</h4>' +
               '<p class="custom-sub">오늘 속 터지게 한 그 진상, 직접 만들어서 펀치백에 걸어 보세요. 먼저 손님 성별과 나이대부터 골라 주세요.</p>' +
               '<div class="demog-box" aria-label="손님 성별 나이 구분 선택">' +
                 '<p class="demog-title">🧑 손님 구분 선택</p>' +
                 '<div class="demog-row"><span class="demog-label">성별</span><div class="demog-chips" role="group" aria-label="손님 성별 선택">' +
-                  '<button type="button" data-gender="" aria-pressed="' + (!pCustom.gender) + '">랜덤</button>' +
                   '<button type="button" data-gender="남자" aria-pressed="' + (pCustom.gender === "남자") + '">남자</button>' +
                   '<button type="button" data-gender="여자" aria-pressed="' + (pCustom.gender === "여자") + '">여자</button>' +
                 '</div></div>' +
@@ -586,7 +620,7 @@
                   '<button type="button" data-age="50대" aria-pressed="' + (pCustom.age === "50대") + '">50대</button>' +
                   '<button type="button" data-age="60대 이상" aria-pressed="' + (pCustom.age === "60대 이상") + '">60대 이상</button>' +
                 '</div></div>' +
-                '<p class="demog-note">고른 성별·나이대 손님만 나오고, 펀치백 얼굴·이름표·사과 목소리도 그 구분에 맞게 바뀝니다. 랜덤으로 두면 섞여서 나와요.</p>' +
+                '<p class="demog-note">성별은 남자·여자 중 하나로 골라 주세요. 고른 성별·나이대 손님만 나오고, 펀치백 얼굴·이름표·사과 목소리도 그 구분에 맞게 바뀝니다. 나이대는 랜덤으로 두면 섞여서 나와요.</p>' +
               '</div>' +
               '<div class="custom-layout">' +
                 '<div class="custom-preview">' +
@@ -608,11 +642,11 @@
                   '<div class="field">' +
                     '<label class="f-label" for="customDesc">💬 진상 설명 · 한 말</label>' +
                     '<textarea id="customDesc" rows="2" maxlength="90" placeholder="예: 서비스 안 주면 별점 1점에 리뷰 테러합니다!"></textarea>' +
-                    '<p class="help">여기에 쓴 말이 게임에서 진상의 말풍선으로 나와요.</p>' +
+                    '<p class="help">여기에 쓴 말이 처음 20초 동안 진상의 말풍선으로 계속 나와요.</p>' +
                   '</div>' +
                 '</div>' +
               '</div>' +
-              '<p class="custom-status" id="customStatus">비워 두면 기본 진상 12명이 랜덤으로 나와요.</p>' +
+              '<p class="custom-status" id="customStatus"></p>' +
             '</div>' +
             (pBest > 0 ? '<div class="game-top" style="margin-top:12px;"><span class="g-chip">내 최고 기록 <b>' + pBest + '점</b></span></div>' : '') +
             '<div class="game-diff" role="group" aria-label="펀치게임 난이도 선택">' +
@@ -628,7 +662,7 @@
           });
           $("punchScreen").querySelectorAll("[data-gender]").forEach(function (b) {
             b.addEventListener("click", function () {
-              pCustom.gender = b.getAttribute("data-gender") || "";
+              pCustom.gender = b.getAttribute("data-gender") || "남자";
               $("punchScreen").querySelectorAll("[data-gender]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
               syncCustomPreview();
             });
@@ -682,7 +716,8 @@
           var dl = demogLabel(c.gender, c.age);
           $("pName").textContent = dl ? c.name + " · " + dl : c.name;
           var tag = $("pBagName"); if (tag) tag.textContent = dl ? c.name + " (" + dl + ")" : c.name;
-          $("pBubble").textContent = c.line;
+          pTauntTurn = 0;
+          setBubble(inTauntPhase() ? pickTaunt() : c.line, inTauntPhase());
           drawFace();
           updatePunchHud();
         }
@@ -699,7 +734,7 @@
         function updatePunchHud() {
           var top = $("punchTop"); if (!top) return;
           top.innerHTML = pTop();
-          var tb = $("pTimeBar"); if (tb) tb.style.width = Math.max(0, (pTimeLeft / 30) * 100) + "%";
+          var tb = $("pTimeBar"); if (tb) tb.style.width = Math.max(0, (pTimeLeft / 60) * 100) + "%";
           var hb = $("pHpBar"); if (hb) hb.style.width = Math.max(0, (pHP / pMaxHP) * 100) + "%";
           var ht = $("pHpText"); if (ht) ht.textContent = Math.max(0, pHP) + " / " + pMaxHP;
         }
@@ -741,17 +776,22 @@
           var face = $("pFace");
           if (face) { face.classList.remove("hit", "hit-hard"); void face.offsetWidth; face.classList.add(isPower ? "hit-hard" : "hit"); }
           if (pHP <= 0) { defeatCustomer(); return; }
-          if (Math.random() < 0.3) $("pBubble").textContent = pGroans[Math.floor(Math.random() * pGroans.length)];
+          if (inTauntPhase()) { if (Math.random() < 0.45) setBubble(pickTaunt(), true); }
+          else if (Math.random() < 0.3) setBubble(pGroans[Math.floor(Math.random() * pGroans.length)], false);
           drawFace();
           updatePunchHud();
         }
         function defeatCustomer() {
           pLock = true; pDefeated++;
-          var apology = pApologies[Math.floor(Math.random() * pApologies.length)];
           pHP = 0; drawFace();
-          $("pBubble").textContent = "“" + apology + "”";
+          if (inTauntPhase()) {
+            setBubble(pTauntExits[Math.floor(Math.random() * pTauntExits.length)], true);
+          } else {
+            var apology = pApologies[Math.floor(Math.random() * pApologies.length)];
+            setBubble("“" + apology + "”", false);
+            speakApology(apology);
+          }
           updatePunchHud();
-          speakApology(apology);
           setTimeout(function () {
             pLock = false;
             if (pRunning) spawnCustomer();
@@ -774,7 +814,8 @@
           if (c >= 0.05) doPunch(1 + c * 2, c);
         }
         function startPunchGame() {
-          pScore = 0; pCombo = 0; pMaxCombo = 0; pDefeated = 0; pTimeLeft = 30; pLastHit = 0; pCharge = 0; pLock = false;
+          pScore = 0; pCombo = 0; pMaxCombo = 0; pDefeated = 0; pTimeLeft = 60; pLastHit = 0; pCharge = 0; pLock = false;
+          pTauntTurn = 0; pLastTaunt = ""; pWasTauntPhase = true;
           $("punchScreen").innerHTML =
             '<div id="punchTop">' + pTop() + '</div>' +
             '<div class="punch-timebar" aria-hidden="true"><i id="pTimeBar"></i></div>' +
@@ -811,9 +852,18 @@
             this.blur();
           });
           stopPunchTimers();
+          // 처음 20초: 안 때리고 있어도 얄미운 말(또는 입력한 말)이 계속 바뀐다
+          pTauntInt = setInterval(function () {
+            if (pRunning && !pLock && inTauntPhase()) setBubble(pickTaunt(), true);
+          }, 2600);
           pTimerInt = setInterval(function () {
             pTimeLeft = Math.max(0, pTimeLeft - 0.1);
             if (pCombo > 0 && Date.now() - pLastHit > 900) pCombo = 0;
+            if (pWasTauntPhase && !inTauntPhase()) {
+              pWasTauntPhase = false;
+              if (!pLock) setBubble("“아, 아파요… 이제 그만해요…”", false);
+              showFloat("이제 사과 타임!", true);
+            }
             updatePunchHud();
             if (pTimeLeft <= 0) endPunchGame();
           }, 100);
