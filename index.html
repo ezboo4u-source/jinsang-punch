@@ -81,27 +81,22 @@
       @media (prefers-color-scheme: dark) {
         :root { --gt-disc: #202124; --gt-ink: #e8eaed; --gt-sub: #9aa0a6; --gt-track: #3c4043; --gt-tick: #5f6368; --gt-blue: #8ab4f8; --gt-red: #f28b82; }
       }
-      .g-timer-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
-      .g-timer-wrap #punchTop { flex: 1 1 auto; min-width: 0; }
-      .g-timer-wrap .game-top { margin-bottom: 0; }
-      .g-timer { position: relative; width: 128px; height: 128px; flex: none; }
+      /* 타이머는 펀치백 바로 위, 가운데에 둔다 */
+      .g-timer { position: relative; width: 112px; height: 112px; flex: none; margin: 0 auto 8px; }
       .g-timer svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(60, 64, 67, 0.28)); }
       .g-timer .gt-disc { fill: var(--gt-disc); }
       .g-timer .gt-ticks { fill: none; stroke: var(--gt-tick); stroke-width: 4; stroke-dasharray: 1.2 4.245; }
       .g-timer .gt-track { fill: none; stroke: var(--gt-track); stroke-width: 7; }
       .g-timer .gt-ring { fill: none; stroke: var(--gt-blue); stroke-width: 7; stroke-linecap: butt; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke 0.3s ease; }
       .g-timer-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
-      .g-timer-center b { font-family: "Roboto", "Noto Sans KR", Arial, sans-serif; font-size: 34px; font-weight: 400; line-height: 1; letter-spacing: 0.01em; color: var(--gt-ink); font-variant-numeric: tabular-nums; }
+      .g-timer-center b { font-family: "Roboto", "Noto Sans KR", Arial, sans-serif; font-size: 31px; font-weight: 400; line-height: 1; letter-spacing: 0.01em; color: var(--gt-ink); font-variant-numeric: tabular-nums; }
       .g-timer-center span { margin-top: 5px; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; color: var(--gt-sub); }
       .g-timer.urgent .gt-ring { stroke: var(--gt-red); }
       .g-timer.urgent .g-timer-center b { color: var(--gt-red); animation: gtPulse 1s ease-in-out infinite; }
       @keyframes gtPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
       @media (max-width: 480px) {
-        .g-timer { width: 106px; height: 106px; }
-        .g-timer-center b { font-size: 28px; }
-        .g-timer-wrap { gap: 10px; }
-        .g-timer-wrap .game-top { font-size: 13.5px; }
-        .g-timer-wrap .g-chip { padding: 4px 10px; }
+        .g-timer { width: 98px; height: 98px; margin-bottom: 6px; }
+        .g-timer-center b { font-size: 27px; }
       }
       @media (prefers-reduced-motion: reduce) {
         .g-timer.urgent .g-timer-center b { animation: none; }
@@ -173,10 +168,10 @@
       .punch-btn-charge { font: inherit; font-weight: 900; font-size: 15.5px; background: var(--amber-soft); color: #3a2503; border: 2.5px solid var(--ink); border-radius: 14px; padding: 13px 18px; cursor: pointer; min-height: 60px; user-select: none; -webkit-user-select: none; touch-action: none; flex: 1 1 200px; }
       .punch-btn-sound { font: inherit; font-weight: 800; font-size: 14px; background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 13px 16px; cursor: pointer; min-height: 60px; }
       .punch-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-      .punch-float { position: absolute; top: 34%; font-weight: 900; color: var(--red-dark); font-size: 20px; animation: pFloat 0.75s ease-out forwards; text-shadow: 0 1px 0 #fff; white-space: nowrap; }
+      .punch-float { position: absolute; top: 48%; font-weight: 900; color: var(--red-dark); font-size: 20px; animation: pFloat 0.75s ease-out forwards; text-shadow: 0 1px 0 #fff; white-space: nowrap; }
       .punch-float.power { color: var(--red); font-size: 27px; }
       @keyframes pFloat { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-56px); } }
-      .punch-power-banner { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-6deg); background: var(--red); color: #fff; font-family: "Jua", sans-serif; font-size: clamp(26px, 5vw, 38px); padding: 6px 22px; border-radius: 12px; border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); animation: pPop 0.5s ease; pointer-events: none; white-space: nowrap; z-index: 3; }
+      .punch-power-banner { position: absolute; top: 56%; left: 50%; transform: translate(-50%, -50%) rotate(-6deg); background: var(--red); color: #fff; font-family: "Jua", sans-serif; font-size: clamp(26px, 5vw, 38px); padding: 6px 22px; border-radius: 12px; border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); animation: pPop 0.5s ease; pointer-events: none; white-space: nowrap; z-index: 3; }
       @keyframes pPop { 0% { transform: translate(-50%, -50%) scale(0.5) rotate(-6deg); opacity: 0; } 60% { transform: translate(-50%, -50%) scale(1.12) rotate(-6deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1) rotate(-6deg); opacity: 1; } }
       .punch-hint { text-align: center; color: var(--ink-soft); font-size: 13.5px; margin: 12px 0 0; }
       @media (prefers-reduced-motion: reduce) {
@@ -839,7 +834,9 @@
           pScore = 0; pCombo = 0; pMaxCombo = 0; pDefeated = 0; pTimeLeft = 60; pLastHit = 0; pCharge = 0; pLock = false;
           pTauntTurn = 0; pLastTaunt = ""; pWasTauntPhase = true;
           $("punchScreen").innerHTML =
-            '<div class="g-timer-wrap">' +
+            '<div id="punchTop">' + pTop() + '</div>' +
+            '<div class="punch-stage" id="pStage">' +
+              '<div class="punch-bubble" id="pBubble"></div>' +
               '<div class="g-timer" id="gTimer" role="timer" aria-label="남은 시간 60초">' +
                 '<svg viewBox="0 0 120 120" aria-hidden="true">' +
                   '<circle class="gt-disc" cx="60" cy="60" r="58"></circle>' +
@@ -849,10 +846,6 @@
                 '</svg>' +
                 '<div class="g-timer-center"><b id="gTimerText">1:00</b><span>남은 시간</span></div>' +
               '</div>' +
-              '<div id="punchTop">' + pTop() + '</div>' +
-            '</div>' +
-            '<div class="punch-stage" id="pStage">' +
-              '<div class="punch-bubble" id="pBubble"></div>' +
               '<div class="bag-wrap"><div class="bag-straps" aria-hidden="true"><i></i></div>' +
               '<button class="punch-bag" id="pFace" type="button" aria-label="진상 펀치백 때리기"><span class="bag-band" style="top:36px"></span><span class="bag-band" style="bottom:32px"></span><span class="bag-face" id="pFaceInner">😤</span><span class="bag-label">진상<br />펀치백</span><span class="bag-name-tag" id="pBagName">진상 손님</span></button>' +
               '<div class="bag-shadow" aria-hidden="true"></div></div>' +
